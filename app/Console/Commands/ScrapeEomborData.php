@@ -66,6 +66,7 @@ class ScrapeEomborData extends Command
             // 5. "Kirish" tugmasi va modal
             $this->info('Clicking sign-in button...');
             $driver->findElement(WebDriverBy::cssSelector('a.sign-in'))->click();
+            sleep(10);
             $this->info('Sign-in button clicked.');
 
             // 6. URL o‘zgarishini kutish (modal qo‘l bilan to‘ldiriladi)
@@ -74,6 +75,7 @@ class ScrapeEomborData extends Command
                 return strpos($driver->getCurrentURL(), '/uzOmbor/indexUzOmbor.jsp') !== false;
             });
             $this->info('URL changed successfully.');
+            sleep(5);
 
             // 7. Qidiruv menyusiga kirish
             $this->info('Opening search menu...');
@@ -121,43 +123,132 @@ class ScrapeEomborData extends Command
                 $this->info("Processing ID #{$j}: {$currentTransitId}...");
 
                 try {
-                    $this->info("Finding ATRW input for ID: {$currentTransitId}...");
-                    $atrwInput = $driver->wait(10)->until(
-                        WebDriverExpectedCondition::presenceOfElementLocated(WebDriverBy::id('ATRW'))
+                     // ✅ 1. TRANSPORT TURINI TANLASH (ENG MUHIM JOY)
+                    $this->info("Transport turini aniqlash...");
+
+                    $transportSelect = $driver->wait(10)->until(
+                        WebDriverExpectedCondition::presenceOfElementLocated(
+                            WebDriverBy::id('transport_turi')
+                        )
+                    );
+
+                    $prefix = substr($currentTransitId, 0, 2);
+
+                    if ($prefix === 'RW') {
+                        $this->info("RW aniqlandi → Temir yo‘l tanlanmoqda");
+                        $transportSelect->findElement(
+                            WebDriverBy::cssSelector('option[value="jd"]')
+                        )->click();
+                    } else {
+                        $this->info("AT aniqlandi → Avto tanlanmoqda");
+                        $transportSelect->findElement(
+                            WebDriverBy::cssSelector('option[value="avto"]')
+                        )->click();
+                    }
+
+                    sleep(1); // select almashishini kutish
+
+                    // // ✅ 2. TRANZIT RAQAMNI KIRITISH
+                    // $this->info("Finding ATRW input for ID: {$currentTransitId}...");
+                    // $atrwInput = $driver->wait(10)->until(
+                    //     WebDriverExpectedCondition::presenceOfElementLocated(WebDriverBy::id('ATRW'))
+                    // );
+                    // $atrwInput->clear();
+                    // $atrwInput->sendKeys($currentTransitId);
+
+                    // // ✅ 3. QIDIRISH
+                    // $searchButton = $driver->wait(10)->until(
+                    //     WebDriverExpectedCondition::elementToBeClickable(
+                    //         WebDriverBy::cssSelector('button[onclick="qidirishEtranzit()"]')
+                    //     )
+                    // );
+                    // $searchButton->click();
+                    
+                    // $this->info("Finding ATRW input for ID: {$currentTransitId}...");
+                    // $atrwInput = $driver->wait(10)->until(
+                    //     WebDriverExpectedCondition::presenceOfElementLocated(WebDriverBy::id('ATRW'))
+                    // );
+                    // $atrwInput->clear();
+                    // $atrwInput->sendKeys($currentTransitId);
+                    // $this->info("ID entered successfully.");
+
+                    // $this->info("Clicking search button...");
+                    // $searchButton = $driver->wait(10)->until(
+                    //     WebDriverExpectedCondition::elementToBeClickable(WebDriverBy::cssSelector('button[onclick="qidirishEtranzit()"]'))
+                    // );
+                    // $searchButton->click();
+                    // $this->info("Search button clicked.");
+
+                    // // Alertni tekshirish
+                    // try {
+                    //     $this->info("Checking for alert...");
+                    //     $alert = $driver->switchTo()->alert();
+                    //     $this->warn("Skip: Alert detected - {$alert->getText()}");
+                    //     $alert->accept();
+                    //     sleep(5);
+                    //     $this->info("Alert handled, moving to next ID.");
+                    //     continue;
+                    // } catch (Exception $e) {
+                    //     $this->info("No alert detected.");
+                    // }
+
+                    // sleep(5);
+                    // $this->info("Waiting for table to load...");
+                    // $driver->wait(15)->until(
+                    //     WebDriverExpectedCondition::presenceOfElementLocated(WebDriverBy::cssSelector('#win table'))
+                    // );
+                    // $this->info("Table loaded successfully.");
+
+                    // $rows = $driver->findElements(WebDriverBy::cssSelector('#win table tbody tr'));
+                    // $this->info("Found " . count($rows) . " rows in table."); // Sonini aniq ko‘rsatish
+                                
+                    /* =========================================================
+                    * 🔴 O‘ZGARDI 2: LOADER YO‘QOLISHINI KUTISH
+                    * ========================================================= */
+                    $driver->wait(20)->until(
+                        WebDriverExpectedCondition::invisibilityOfElementLocated(
+                            WebDriverBy::cssSelector('.loader-wrapper-offcanvas')
+                        )
+                    );
+
+                    /* =========================================================
+                    * 🔴 O‘ZGARDI 3: ATRW INPUTNI QAYTA TOPISH
+                    * ========================================================= */
+                    $atrwInput = $driver->wait(15)->until(
+                        WebDriverExpectedCondition::presenceOfElementLocated(
+                            WebDriverBy::id('ATRW')
+                        )
                     );
                     $atrwInput->clear();
                     $atrwInput->sendKeys($currentTransitId);
-                    $this->info("ID entered successfully.");
 
-                    $this->info("Clicking search button...");
-                    $searchButton = $driver->wait(10)->until(
-                        WebDriverExpectedCondition::elementToBeClickable(WebDriverBy::cssSelector('button[onclick="qidirishEtranzit()"]'))
+                    /* =========================================================
+                    * 🔴 O‘ZGARDI 4: QIDIRISHNI FAQAT 1 MARTA QILISH
+                    * ========================================================= */
+                    $searchButton = $driver->wait(15)->until(
+                        WebDriverExpectedCondition::elementToBeClickable(
+                            WebDriverBy::cssSelector('button[onclick="qidirishEtranzit()"]')
+                        )
                     );
                     $searchButton->click();
-                    $this->info("Search button clicked.");
 
-                    // Alertni tekshirish
-                    try {
-                        $this->info("Checking for alert...");
-                        $alert = $driver->switchTo()->alert();
-                        $this->warn("Skip: Alert detected - {$alert->getText()}");
-                        $alert->accept();
-                        sleep(5);
-                        $this->info("Alert handled, moving to next ID.");
-                        continue;
-                    } catch (Exception $e) {
-                        $this->info("No alert detected.");
-                    }
-
-                    sleep(5);
-                    $this->info("Waiting for table to load...");
-                    $driver->wait(15)->until(
-                        WebDriverExpectedCondition::presenceOfElementLocated(WebDriverBy::cssSelector('#win table'))
+                    /* =========================================================
+                    * 🔴 O‘ZGARDI 5: LOADER TO‘LIQ YOPILISHINI KUTISH
+                    * ========================================================= */
+                    $driver->wait(25)->until(
+                        WebDriverExpectedCondition::invisibilityOfElementLocated(
+                            WebDriverBy::cssSelector('.loader-wrapper-offcanvas')
+                        )
                     );
-                    $this->info("Table loaded successfully.");
 
-                    $rows = $driver->findElements(WebDriverBy::cssSelector('#win table tbody tr'));
-                    $this->info("Found " . count($rows) . " rows in table."); // Sonini aniq ko‘rsatish
+                    /* =========================================================
+                    * 🔹 JADVALNI O‘QISH (BU QISM AVVAL TO‘G‘RI EDI)
+                    * ========================================================= */
+                    $rows = $driver->wait(15)->until(
+                        WebDriverExpectedCondition::presenceOfAllElementsLocatedBy(
+                            WebDriverBy::cssSelector('#win table tbody tr')
+                        )
+                    );
 
                     foreach ($rows as $row) {
                         $cells = $row->findElements(WebDriverBy::cssSelector('td'));
@@ -181,14 +272,25 @@ class ScrapeEomborData extends Command
                         }
 
                         // Recipient Name'dan INN va Recipient Name'ni ajratish
-                        $recipientData = $data[6] ?? '';
+                        // $recipientData = $data[6] ?? '';
+                        // $inn = '';
+                        // $recipientName = '';
+                        // if (preg_match('/^(\d+)\s+(.*)$/', $recipientData, $matches)) {
+                        //     $inn = $matches[1];
+                        //     $recipientName = $matches[2];
+                        // } else {
+                        //     $recipientName = $recipientData;
+                        // }
+                        $recipientData = $data[7] ?? '';
                         $inn = '';
                         $recipientName = '';
-                        if (preg_match('/^(\d+)\s+(.*)$/', $recipientData, $matches)) {
+
+                        if (preg_match('/^(\d{9})\s+(.*)$/u', $recipientData, $matches)) {
                             $inn = $matches[1];
                             $recipientName = $matches[2];
                         } else {
-                            $recipientName = $recipientData;
+                            $this->warn("INN topilmadi: {$recipientData}");
+                            continue 2;
                         }
                         $this->info("INN: '{$inn}', Recipient Name: '{$recipientName}'");
 
@@ -197,24 +299,38 @@ class ScrapeEomborData extends Command
                             $this->warn("Skip: ID #{$currentTransitId} uchun INN xato - uzunligi 9 emas yoki bo'sh");
                             continue 2; // Ichki sikldan chiqish
                         }
+                        $recipientData = $data[7] ?? ''; // TO‘G‘RI
+
 
                         // 12 ta ustunga ma’lumotlarni yozish
                         $this->info("Writing data to Excel for ID: {$currentTransitId}...");
-                        $sheet->setCellValue('A' . $rowIndex, $data[0] ?? ''); // Document Number
-                        $sheet->setCellValue('B' . $rowIndex, $data[1] ?? ''); // Custom Code
-                        $sheet->setCellValue('C' . $rowIndex, $data[2] ?? ''); // Custom Date
-                        $sheet->setCellValue('D' . $rowIndex, $data[3] ?? ''); // TEBHN Number
-                        $sheet->setCellValue('E' . $rowIndex, $data[4] ?? ''); // Transport Number
-                        $sheet->setCellValue('F' . $rowIndex, $data[5] ?? ''); // Gross Weight
-                        $sheet->setCellValue('G' . $rowIndex, $inn ?? '');     // INN
-                        $sheet->setCellValue('H' . $rowIndex, $recipientName ?? ''); // Recipient Name
-                        $sheet->setCellValue('I' . $rowIndex, $data[7] ?? ''); // Delivery Post
-                        $sheet->setCellValue('J' . $rowIndex, $data[8] ?? ''); // Delivery Date
-                        $sheet->setCellValue('K' . $rowIndex, $data[9] ?? ''); // Arrival Place
-                        $sheet->setCellValue('L' . $rowIndex, $data[10] ?? ''); // Status
+                        $sheet->setCellValue('A' . $rowIndex, $data[0] ?? '');
+                        $sheet->setCellValue('B' . $rowIndex, $data[1] ?? '');
+                        $sheet->setCellValue('C' . $rowIndex, $data[2] ?? '');
+                        $sheet->setCellValue('D' . $rowIndex, $data[3] ?? '');
+                        // NEW
+                        $transport1 = trim($data[4] ?? '');
+                        $transport2 = trim($data[5] ?? '');
+
+                        if ($transport1 && $transport2) {
+                            $transportNumber = $transport1 . ' / ' . $transport2;
+                        } else {
+                            $transportNumber = $transport1 ?: $transport2;
+                        }
+
+                        $sheet->setCellValue('E' . $rowIndex, $transportNumber);
+                        $sheet->setCellValue('F' . $rowIndex, $data[6] ?? ''); // Brutto
+                        $sheet->setCellValue('G' . $rowIndex, $inn);
+                        $sheet->setCellValue('H' . $rowIndex, $recipientName);
+                        $sheet->setCellValue('I' . $rowIndex, $data[8] ?? '');
+                        $sheet->setCellValue('J' . $rowIndex, $data[9] ?? '');
+                        $sheet->setCellValue('K' . $rowIndex, $data[10] ?? '');
+                        $sheet->setCellValue('L' . $rowIndex, $data[11] ?? '');
                         $rowIndex++;
                         $this->info("Data written successfully for ID: {$currentTransitId}.");
+                        $this->info('TD COUNT: ' . count($cells));
                     }
+                    $this->info('TD COUNT: ' . count($cells));
                 } catch (Exception $e) {
                     $this->warn("Skip: Error at ID #{$j} ({$currentTransitId}) - {$e->getMessage()}");
                     $this->info("Stack trace: " . $e->getTraceAsString());
